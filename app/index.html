@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <base href="/fahrplanorganizer-info/app/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Fahrplanorganizer – Touren aus dem Tourenplan-PDF verwalten und mit Google Maps fahren.">
+  <meta name="theme-color" content="#1F3D3A">
+
+  <!-- iPhone: als Homescreen-App ohne Safari-Leisten starten -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Fahrplan">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Fahrplanorganizer</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #1F3D3A; }
+    #ladehinweis {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      color: #CFE3DF; font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ladehinweis img { width: 84px; height: 84px; border-radius: 20px; }
+  </style>
+</head>
+<body>
+  <div id="ladehinweis">
+    <img src="icons/Icon-192.png" alt="">
+    <div>Fahrplanorganizer wird geladen …</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('ladehinweis');
+      if (el) el.remove();
+    });
+  </script>
+  <!-- pdf.js (für PDF-Vorschau und -Anzeige), liegt direkt bei der App -->
+  <script src="pdfjs/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "pdfjs/pdf.worker.min.js";
+    }
+    window.pdfRenderOptions = { cMapUrl: "pdfjs/cmaps/", cMapPacked: true };
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
