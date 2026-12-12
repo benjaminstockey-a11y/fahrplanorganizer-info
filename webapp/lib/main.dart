@@ -904,7 +904,7 @@ class _WebNameLoginScreenState extends State<WebNameLoginScreen> {
                 ],
                 const SizedBox(height: 18),
                 const Text(
-                  'Tipp: In Safari auf „Teilen“ → „Zum Home-Bildschirm“ tippen, dann startet die App wie eine normale App.',
+                  'Tipp: In Safari unten auf „Teilen“ und dann auf „Zum Home-Bildschirm“ tippen – dann startet der Fahrplanorganizer wie eine normale App.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF9BB0AC), fontSize: 11.5, height: 1.4),
                 ),

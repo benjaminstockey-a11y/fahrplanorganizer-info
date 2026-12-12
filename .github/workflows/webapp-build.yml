@@ -37,9 +37,13 @@ jobs:
 
       - name: pdf.js für die PDF-Vorschau einbinden
         run: |
-          dart run pdfx:install_web || echo "install_web nicht verfügbar"
-          echo "----- index.html -----"
-          cat web/index.html
+          npm pack pdfjs-dist@2.12.313 --silent
+          tar xzf pdfjs-dist-2.12.313.tgz
+          mkdir -p web/pdfjs
+          cp package/build/pdf.min.js package/build/pdf.worker.min.js web/pdfjs/
+          cp -r package/cmaps web/pdfjs/cmaps
+          rm -rf package pdfjs-dist-2.12.313.tgz
+          ls web/pdfjs
 
       - name: Code prüfen (nur Info)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
