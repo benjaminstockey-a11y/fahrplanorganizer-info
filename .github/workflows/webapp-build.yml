@@ -1,0 +1,59 @@
+name: iPhone-Web-App bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'webapp/**'
+      - '.github/workflows/webapp-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: webapp-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webapp
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter-Version
+        run: flutter --version
+
+      - name: Pakete laden
+        run: flutter pub get
+
+      - name: pdf.js für die PDF-Vorschau einbinden
+        run: |
+          dart run pdfx:install_web || echo "install_web nicht verfügbar"
+          echo "----- index.html -----"
+          cat web/index.html
+
+      - name: Code prüfen (nur Info)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      - name: Web-App bauen
+        run: flutter build web --release --base-href /fahrplanorganizer-info/app/ --no-web-resources-cdn
+
+      - name: Ergebnis in Branch webapp-build ablegen
+        run: |
+          cd build/web
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q -b webapp-build
+          git add -A
+          git commit -q -m "Web-App Build ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" webapp-build
