@@ -597,6 +597,10 @@ Color _seasonalScaffoldBackground({required bool dark}) {
   };
 }
 
+/// Markenfarben an EINER Stelle — für einen Firmenlook nur hier ändern.
+const Color kBrandPrimary = Color(0xFF1F3D3A);
+const Color kBrandAccent = Color(0xFFC9622A);
+
 /// -------------------- DESIGN (Farben & Stile) --------------------
 ///
 /// Alle Farben der App an einer Stelle — jeweils für hell und dunkel. Die
@@ -633,9 +637,9 @@ class FpColors extends ThemeExtension<FpColors> {
     ink: Color(0xFF17211F),
     inkMuted: Color(0xFF5B6769),
     inkFaint: Color(0xFF9AA4A3),
-    brand: Color(0xFF1F3D3A),
-    brandText: Color(0xFF1F3D3A),
-    accent: Color(0xFFC9622A),
+    brand: kBrandPrimary,
+    brandText: kBrandPrimary,
+    accent: kBrandAccent,
   );
 
   static const dark = FpColors(
@@ -666,7 +670,7 @@ ThemeData buildFpTheme(Brightness brightness) {
   final c = dark ? FpColors.dark : FpColors.light;
   final radius12 = BorderRadius.circular(12);
 
-  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF1F3D3A), brightness: brightness).copyWith(
+  final scheme = ColorScheme.fromSeed(seedColor: kBrandPrimary, brightness: brightness).copyWith(
     primary: dark ? c.brandText : c.brand,
     onPrimary: dark ? const Color(0xFF0E1917) : Colors.white,
     secondary: c.accent,
@@ -697,7 +701,7 @@ ThemeData buildFpTheme(Brightness brightness) {
     textTheme: base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
     dividerColor: c.line,
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? const Color(0xFF142220) : const Color(0xFF1F3D3A),
+      backgroundColor: dark ? const Color(0xFF142220) : kBrandPrimary,
       foregroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -793,6 +797,20 @@ ThemeData buildFpTheme(Brightness brightness) {
         foregroundColor: dark ? c.brandText : const Color(0xFF2C5450),
         shape: RoundedRectangleBorder(borderRadius: radius12),
         textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: dark ? c.brand : const Color(0xFFDCE8E5),
+      height: 66,
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(fontFamily: 'Roboto', fontSize: 12.5, fontWeight: FontWeight.w600, color: c.inkMuted),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected) ? (dark ? Colors.white : kBrandPrimary) : c.inkMuted,
+        ),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -1660,6 +1678,297 @@ PdfExtraction extractTourFromPdfText(String text) {
 
 /// -------------------- HOME / TOUREN --------------------
 
+/// -------------------- COCKPIT (Startseite "Heute") --------------------
+
+/// "06:50" → 410 (Minuten seit Mitternacht), sonst null.
+int? _parseHm(String text) {
+  final m = RegExp(r'^\s*(\d{1,2})[:.](\d{2})').firstMatch(text);
+  if (m == null) return null;
+  final h = int.parse(m.group(1)!);
+  final min = int.parse(m.group(2)!);
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
+
+String _formatHm(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+/// Die nächste anstehende Fahrt über alle Touren hinweg.
+class _NextRun {
+  final Tour tour;
+  final bool returnRoute;
+  final Stop stop;
+  final int stopNumber; // 1-basiert, nur Fahrgäste gezählt
+  final int stopTotal;
+  final int dayOffset; // 0 = heute, 1 = morgen, ...
+  final int minutes;
+  const _NextRun({
+    required this.tour,
+    required this.returnRoute,
+    required this.stop,
+    required this.stopNumber,
+    required this.stopTotal,
+    required this.dayOffset,
+    required this.minutes,
+  });
+}
+
+/// Sucht die nächste Abfahrt: heute ab jetzt, sonst an den folgenden
+/// Wochentagen. Touren ohne eingestellte Wochentage gelten für Mo–Fr.
+_NextRun? _findNextRun(List<Tour> tours, DateTime now) {
+  for (var offset = 0; offset < 8; offset++) {
+    final day = DateTime(now.year, now.month, now.day).add(Duration(days: offset));
+    final idx = day.weekday - 1; // 0 = Montag
+    final fromMinute = offset == 0 ? now.hour * 60 + now.minute : 0;
+    _NextRun? best;
+    for (final t in tours) {
+      final days = t.weekdays.isEmpty ? const {0, 1, 2, 3, 4} : t.weekdays.toSet();
+      if (!days.contains(idx)) continue;
+      for (final ret in const [false, true]) {
+        final list = ret ? t.stopsReturn : t.stops;
+        final riders = list.where((s) => s.active && !s.isSchool).toList();
+        for (final s in list) {
+          if (!s.active) continue;
+          final m = _parseHm(s.time);
+          if (m == null || m < fromMinute) continue;
+          if (best == null || m < best.minutes) {
+            final pos = riders.indexOf(s);
+            best = _NextRun(
+              tour: t,
+              returnRoute: ret,
+              stop: s,
+              stopNumber: pos < 0 ? riders.length : pos + 1,
+              stopTotal: riders.length,
+              dayOffset: offset,
+              minutes: m,
+            );
+          }
+          break; // nur die erste noch anstehende Station dieser Richtung
+        }
+      }
+    }
+    if (best != null) return best;
+  }
+  return null;
+}
+
+String _greeting(DateTime now) {
+  if (now.hour < 11) return tr('greeting_morning');
+  if (now.hour < 18) return tr('greeting_day');
+  return tr('greeting_evening');
+}
+
+/// Begrüßung oben in der Kopfzeile, aktualisiert sich selbst.
+class _GreetingTitle extends StatefulWidget {
+  const _GreetingTitle();
+  @override
+  State<_GreetingTitle> createState() => _GreetingTitleState();
+}
+
+class _GreetingTitleState extends State<_GreetingTitle> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: appSettings,
+      builder: (context, _) {
+        final name = appSettings.driverName.trim().split(' ').first;
+        final text = name.isEmpty ? _greeting(DateTime.now()) : '${_greeting(DateTime.now())}, $name';
+        return Text(text, overflow: TextOverflow.ellipsis);
+      },
+    );
+  }
+}
+
+/// Die große Karte "Heute": nächste Abfahrt, Fortschritt, Route starten.
+class _TodayHero extends StatefulWidget {
+  final List<Tour> tours;
+  final void Function(_NextRun run) onStart;
+  final void Function(Tour tour) onShow;
+  const _TodayHero({required this.tours, required this.onStart, required this.onShow});
+
+  @override
+  State<_TodayHero> createState() => _TodayHeroState();
+}
+
+class _TodayHeroState extends State<_TodayHero> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fp = context.fp;
+    final now = DateTime.now();
+    final run = _findNextRun(widget.tours, now);
+    if (run == null) return const SizedBox.shrink();
+
+    final isToday = run.dayOffset == 0;
+    final dayLabel = isToday
+        ? tr('today')
+        : run.dayOffset == 1
+            ? tr('tomorrow')
+            : weekdayFullName(now.add(Duration(days: run.dayOffset)).weekday - 1);
+    final direction = run.returnRoute ? tr('direction_return') : tr('direction_outbound');
+    final minutesLeft = run.minutes - (now.hour * 60 + now.minute);
+
+    const onHero = Colors.white;
+    const onHeroMuted = Color(0xFFBFD3CF);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 22),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF203631) : fp.brand,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Tag + Richtung, rechts die Liniennummer
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isToday ? fp.accent : Colors.white.withAlpha(36),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    dayLabel,
+                    style: const TextStyle(color: onHero, fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(direction, style: const TextStyle(color: onHeroMuted, fontSize: 13.5, fontWeight: FontWeight.w500)),
+                const Spacer(),
+                Text(
+                  run.tour.regionCode,
+                  style: const TextStyle(
+                    color: onHero,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(isToday ? tr('next_departure') : '${tr('no_more_today')} · ${tr('next_tour')}', style: const TextStyle(color: onHeroMuted, fontSize: 13)),
+            const SizedBox(height: 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  _formatHm(run.minutes),
+                  style: const TextStyle(
+                    color: onHero,
+                    fontSize: 46,
+                    height: 1.05,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                if (isToday && minutesLeft <= 120)
+                  Text(
+                    minutesLeft <= 0 ? tr('now_label') : tr('in_minutes', {'min': '$minutesLeft'}),
+                    style: const TextStyle(color: onHeroMuted, fontSize: 15, fontWeight: FontWeight.w500),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              run.stop.name,
+              style: const TextStyle(color: onHero, fontSize: 17, fontWeight: FontWeight.w600, height: 1.3),
+            ),
+            if (run.stop.address.trim().isNotEmpty)
+              Text(
+                run.stop.address,
+                style: const TextStyle(color: onHeroMuted, fontSize: 14, height: 1.35),
+              ),
+            if (run.stopTotal > 0) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: (run.stopNumber - 1) / run.stopTotal,
+                        minHeight: 6,
+                        backgroundColor: Colors.white.withAlpha(40),
+                        valueColor: AlwaysStoppedAnimation(fp.accent),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    tr('stop_x_of_y', {'x': '${run.stopNumber}', 'y': '${run.stopTotal}'}),
+                    style: const TextStyle(color: onHeroMuted, fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: () => widget.onStart(run),
+              icon: const Icon(Icons.navigation_outlined, size: 22),
+              label: Text(tr('start_route')),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: fp.accent,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Center(
+              child: TextButton(
+                onPressed: () => widget.onShow(run.tour),
+                style: TextButton.styleFrom(foregroundColor: onHero),
+                child: Text(tr('show_tour')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class HomeScreen extends StatefulWidget {
   final String accountEmail;
   final VoidCallback onSignOut;
@@ -1707,6 +2016,8 @@ class _LiveDateTimeHeaderState extends State<_LiveDateTimeHeader> {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final Map<String, GlobalKey<_TourCardState>> _cardKeys = {};
   List<Tour> _tours = [];
   bool _loading = true;
   Timer? _supportReplyTimer;
@@ -2508,15 +2819,47 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void _startRun(_NextRun run) {
+    final tour = run.tour;
+    if (tour.showReturnRoute != run.returnRoute) {
+      // Direkt umstellen (ohne Warten), damit Safari auf dem iPhone das
+      // Öffnen von Google Maps nicht blockiert.
+      setState(() => tour.showReturnRoute = run.returnRoute);
+      unawaited(_persist());
+    }
+    unawaited(_syncToMaps(tour));
+  }
+
+  void _showTour(Tour tour) {
+    final key = _cardKeys[tour.id];
+    key?.currentState?.expand();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = key?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          alignment: 0.02,
+        );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final fp = context.fp;
     return Scaffold(
+      key: _scaffoldKey,
       appBar: AppBar(
-        title: Column(
+        toolbarHeight: 68,
+        title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(tr('app_title'), overflow: TextOverflow.ellipsis),
-            const _LiveDateTimeHeader(),
+            _GreetingTitle(),
+            SizedBox(height: 2),
+            _LiveDateTimeHeader(),
           ],
         ),
         actions: [
@@ -2526,7 +2869,7 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: tr('new_tour_tooltip'),
           ),
           IconButton(
-            icon: const Icon(Icons.zoom_in),
+            icon: const Icon(Icons.text_increase),
             onPressed: () async {
               await appSettings.cycleZoom();
               if (!context.mounted) return;
@@ -2537,41 +2880,67 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             tooltip: tr('zoom_tooltip'),
           ),
-          Builder(
-            builder: (ctx) => IconButton(
-              icon: const Icon(Icons.menu),
-              onPressed: () => Scaffold.of(ctx).openEndDrawer(),
-              tooltip: tr('menu_tooltip'),
-            ),
-          ),
+          const SizedBox(width: 4),
         ],
       ),
       endDrawer: AppDrawer(accountEmail: widget.accountEmail, onSignOut: widget.onSignOut),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 0,
+        onDestinationSelected: (i) {
+          if (i == 1) {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentOverviewScreen()));
+          } else if (i == 2) {
+            _scaffoldKey.currentState?.openEndDrawer();
+          }
+        },
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.route_outlined), label: tr('nav_tours')),
+          NavigationDestination(icon: const Icon(Icons.groups_outlined), label: tr('nav_students')),
+          NavigationDestination(
+            icon: AnimatedBuilder(
+              animation: Listenable.merge([updateStatus, supportReplyStatus]),
+              builder: (context, _) {
+                final hasNews = updateStatus.hasUpdate == true || supportReplyStatus.hasUnread;
+                return Badge(isLabelVisible: hasNews, smallSize: 9, backgroundColor: fp.accent, child: const Icon(Icons.menu));
+              },
+            ),
+            label: tr('nav_more'),
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _tours.isEmpty
               ? const _EmptyState()
-              : ListView.builder(
+              : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                  itemCount: _tours.length,
-                  itemBuilder: (context, i) {
-                    final tour = _tours[i];
-                    return TourCard(
-                      tour: tour,
-                      onAddAttachment: () => _addAttachment(tour),
-                      onRemoveAttachment: (a) => _removeAttachment(tour, a),
-                      onOpenAttachment: _openAttachment,
-                      onSync: () => _syncToMaps(tour),
-                      onRename: () => _renameTour(tour),
-                      onDelete: () => _deleteTour(tour),
-                      onAddStop: () => _addStop(tour),
-                      onRemoveStop: (s) => _removeStop(tour, s),
-                      onToggleStopActive: (s) => _toggleStopActive(s),
-                      onEditStopTime: (s) => _editStopTime(s),
-                      onToggleWeekday: (d) => _toggleWeekday(tour, d),
-                      onToggleReturnRoute: (v) => _toggleReturnRoute(tour, v),
-                    );
-                  },
+                  children: [
+                    _TodayHero(tours: _tours, onStart: _startRun, onShow: _showTour),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 10),
+                      child: Text(
+                        tr('all_tours'),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: fp.ink),
+                      ),
+                    ),
+                    for (final tour in _tours)
+                      TourCard(
+                        key: _cardKeys.putIfAbsent(tour.id, () => GlobalKey<_TourCardState>()),
+                        tour: tour,
+                        onAddAttachment: () => _addAttachment(tour),
+                        onRemoveAttachment: (a) => _removeAttachment(tour, a),
+                        onOpenAttachment: _openAttachment,
+                        onSync: () => _syncToMaps(tour),
+                        onRename: () => _renameTour(tour),
+                        onDelete: () => _deleteTour(tour),
+                        onAddStop: () => _addStop(tour),
+                        onRemoveStop: (s) => _removeStop(tour, s),
+                        onToggleStopActive: (s) => _toggleStopActive(s),
+                        onEditStopTime: (s) => _editStopTime(s),
+                        onToggleWeekday: (d) => _toggleWeekday(tour, d),
+                        onToggleReturnRoute: (v) => _toggleReturnRoute(tour, v),
+                      ),
+                  ],
                 ),
     );
   }
@@ -2776,6 +3145,11 @@ class TourCard extends StatefulWidget {
 
 class _TourCardState extends State<TourCard> {
   bool _expanded = false;
+
+  /// Von der Startseite ("Tour anzeigen") aufgerufen.
+  void expand() {
+    if (!_expanded) setState(() => _expanded = true);
+  }
 
   @override
   Widget build(BuildContext context) {

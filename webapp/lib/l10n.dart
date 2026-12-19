@@ -58,6 +58,10 @@ String currentDateHeader() {
   return '$weekday, $date · $time';
 }
 
+/// Ausgeschriebener Wochentag in der aktuellen Sprache (0 = Montag).
+String weekdayFullName(int index) =>
+    (_weekdayFullNames[currentLanguage] ?? _weekdayFullNames[AppLanguage.de]!)[index % 7];
+
 /// Übersetzt [key] in die aktuelle Sprache. [args] ersetzt `{name}`-Platzhalter
 /// im Text durch den übergebenen Wert.
 String tr(String key, [Map<String, String>? args]) {
@@ -72,6 +76,143 @@ String tr(String key, [Map<String, String>? args]) {
 }
 
 const Map<String, Map<AppLanguage, String>> _strings = {
+  // -------- Startseite (Cockpit) --------
+  'greeting_morning': {
+    AppLanguage.de: 'Guten Morgen',
+    AppLanguage.en: 'Good morning',
+    AppLanguage.ru: 'Доброе утро',
+    AppLanguage.pl: 'Dzień dobry',
+    AppLanguage.tr: 'Günaydın',
+    AppLanguage.it: 'Buongiorno',
+  },
+  'greeting_day': {
+    AppLanguage.de: 'Guten Tag',
+    AppLanguage.en: 'Good afternoon',
+    AppLanguage.ru: 'Добрый день',
+    AppLanguage.pl: 'Dzień dobry',
+    AppLanguage.tr: 'İyi günler',
+    AppLanguage.it: 'Buon pomeriggio',
+  },
+  'greeting_evening': {
+    AppLanguage.de: 'Guten Abend',
+    AppLanguage.en: 'Good evening',
+    AppLanguage.ru: 'Добрый вечер',
+    AppLanguage.pl: 'Dobry wieczór',
+    AppLanguage.tr: 'İyi akşamlar',
+    AppLanguage.it: 'Buonasera',
+  },
+  'today': {
+    AppLanguage.de: 'Heute',
+    AppLanguage.en: 'Today',
+    AppLanguage.ru: 'Сегодня',
+    AppLanguage.pl: 'Dzisiaj',
+    AppLanguage.tr: 'Bugün',
+    AppLanguage.it: 'Oggi',
+  },
+  'tomorrow': {
+    AppLanguage.de: 'Morgen',
+    AppLanguage.en: 'Tomorrow',
+    AppLanguage.ru: 'Завтра',
+    AppLanguage.pl: 'Jutro',
+    AppLanguage.tr: 'Yarın',
+    AppLanguage.it: 'Domani',
+  },
+  'next_departure': {
+    AppLanguage.de: 'Nächste Abfahrt',
+    AppLanguage.en: 'Next departure',
+    AppLanguage.ru: 'Следующее отправление',
+    AppLanguage.pl: 'Następny odjazd',
+    AppLanguage.tr: 'Sonraki kalkış',
+    AppLanguage.it: 'Prossima partenza',
+  },
+  'start_route': {
+    AppLanguage.de: 'Route starten',
+    AppLanguage.en: 'Start route',
+    AppLanguage.ru: 'Начать маршрут',
+    AppLanguage.pl: 'Rozpocznij trasę',
+    AppLanguage.tr: 'Rotayı başlat',
+    AppLanguage.it: 'Avvia percorso',
+  },
+  'show_tour': {
+    AppLanguage.de: 'Tour anzeigen',
+    AppLanguage.en: 'Show tour',
+    AppLanguage.ru: 'Показать маршрут',
+    AppLanguage.pl: 'Pokaż trasę',
+    AppLanguage.tr: 'Turu göster',
+    AppLanguage.it: 'Mostra percorso',
+  },
+  'all_tours': {
+    AppLanguage.de: 'Alle Touren',
+    AppLanguage.en: 'All tours',
+    AppLanguage.ru: 'Все маршруты',
+    AppLanguage.pl: 'Wszystkie trasy',
+    AppLanguage.tr: 'Tüm turlar',
+    AppLanguage.it: 'Tutti i percorsi',
+  },
+  'stop_x_of_y': {
+    AppLanguage.de: 'Station {x} von {y}',
+    AppLanguage.en: 'Stop {x} of {y}',
+    AppLanguage.ru: 'Остановка {x} из {y}',
+    AppLanguage.pl: 'Przystanek {x} z {y}',
+    AppLanguage.tr: 'Durak {x}/{y}',
+    AppLanguage.it: 'Fermata {x} di {y}',
+  },
+  'in_minutes': {
+    AppLanguage.de: 'in {min} Min.',
+    AppLanguage.en: 'in {min} min',
+    AppLanguage.ru: 'через {min} мин',
+    AppLanguage.pl: 'za {min} min',
+    AppLanguage.tr: '{min} dk sonra',
+    AppLanguage.it: 'tra {min} min',
+  },
+  'now_label': {
+    AppLanguage.de: 'jetzt',
+    AppLanguage.en: 'now',
+    AppLanguage.ru: 'сейчас',
+    AppLanguage.pl: 'teraz',
+    AppLanguage.tr: 'şimdi',
+    AppLanguage.it: 'ora',
+  },
+  'no_more_today': {
+    AppLanguage.de: 'Heute keine Fahrten mehr',
+    AppLanguage.en: 'No more trips today',
+    AppLanguage.ru: 'Сегодня поездок больше нет',
+    AppLanguage.pl: 'Dziś brak kolejnych kursów',
+    AppLanguage.tr: 'Bugün başka sefer yok',
+    AppLanguage.it: 'Nessun\'altra corsa oggi',
+  },
+  'next_tour': {
+    AppLanguage.de: 'Nächste Tour',
+    AppLanguage.en: 'Next tour',
+    AppLanguage.ru: 'Следующий маршрут',
+    AppLanguage.pl: 'Następna trasa',
+    AppLanguage.tr: 'Sonraki tur',
+    AppLanguage.it: 'Prossimo percorso',
+  },
+  'nav_tours': {
+    AppLanguage.de: 'Touren',
+    AppLanguage.en: 'Tours',
+    AppLanguage.ru: 'Маршруты',
+    AppLanguage.pl: 'Trasy',
+    AppLanguage.tr: 'Turlar',
+    AppLanguage.it: 'Percorsi',
+  },
+  'nav_students': {
+    AppLanguage.de: 'Schüler',
+    AppLanguage.en: 'Students',
+    AppLanguage.ru: 'Ученики',
+    AppLanguage.pl: 'Uczniowie',
+    AppLanguage.tr: 'Öğrenciler',
+    AppLanguage.it: 'Studenti',
+  },
+  'nav_more': {
+    AppLanguage.de: 'Mehr',
+    AppLanguage.en: 'More',
+    AppLanguage.ru: 'Ещё',
+    AppLanguage.pl: 'Więcej',
+    AppLanguage.tr: 'Daha fazla',
+    AppLanguage.it: 'Altro',
+  },
   // -------- Allgemein / Login --------
   'app_title': {
     AppLanguage.de: 'Fahrplanorganizer',
