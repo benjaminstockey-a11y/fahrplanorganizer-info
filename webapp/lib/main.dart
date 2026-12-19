@@ -598,13 +598,28 @@ Color _seasonalScaffoldBackground({required bool dark}) {
 }
 
 /// Markenfarben an EINER Stelle — für einen Firmenlook nur hier ändern.
-const Color kBrandPrimary = Color(0xFF1F3D3A);
+const Color kBrandPrimary = Color(0xFF294778); // Auto-Bachem-Blau
 const Color kBrandAccent = Color(0xFFC9622A);
+
+/// Auto-Bachem-Logo (weiß, für farbigen Hintergrund).
+class BrandLogo extends StatelessWidget {
+  final double height;
+  const BrandLogo({super.key, this.height = 24});
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/brand/auto_bachem_logo_white.png',
+        height: height,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: 'Auto-Bachem',
+      );
+}
 
 /// -------------------- DESIGN (Farben & Stile) --------------------
 ///
 /// Alle Farben der App an einer Stelle — jeweils für hell und dunkel. Die
-/// Markenfarben (Dunkelgrün #1F3D3A, Orange #C9622A) bleiben unverändert.
+/// Markenfarben: Auto-Bachem-Blau (kBrandPrimary) und Orange (kBrandAccent).
 /// Zugriff in Widgets über `context.fp`.
 @immutable
 class FpColors extends ThemeExtension<FpColors> {
@@ -632,25 +647,25 @@ class FpColors extends ThemeExtension<FpColors> {
 
   static const light = FpColors(
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFF4F2EC),
-    line: Color(0xFFE2DED4),
-    ink: Color(0xFF17211F),
-    inkMuted: Color(0xFF5B6769),
-    inkFaint: Color(0xFF9AA4A3),
+    surfaceMuted: Color(0xFFF1F4F8),
+    line: Color(0xFFDFE4EC),
+    ink: Color(0xFF151C2A),
+    inkMuted: Color(0xFF566074),
+    inkFaint: Color(0xFF98A1B2),
     brand: kBrandPrimary,
     brandText: kBrandPrimary,
     accent: kBrandAccent,
   );
 
   static const dark = FpColors(
-    surface: Color(0xFF19221F),
-    surfaceMuted: Color(0xFF222D2A),
-    line: Color(0xFF2F3C38),
-    ink: Color(0xFFE6ECEA),
-    inkMuted: Color(0xFFA2B0AD),
-    inkFaint: Color(0xFF6D7B78),
-    brand: Color(0xFF2C5450),
-    brandText: Color(0xFF8CC2B8),
+    surface: Color(0xFF1A2130),
+    surfaceMuted: Color(0xFF232C3D),
+    line: Color(0xFF2F3A4E),
+    ink: Color(0xFFE6EAF2),
+    inkMuted: Color(0xFFA3AEC2),
+    inkFaint: Color(0xFF6D788C),
+    brand: Color(0xFF34548A),
+    brandText: Color(0xFFA8BEE3),
     accent: Color(0xFFD26C34),
   );
 
@@ -672,7 +687,7 @@ ThemeData buildFpTheme(Brightness brightness) {
 
   final scheme = ColorScheme.fromSeed(seedColor: kBrandPrimary, brightness: brightness).copyWith(
     primary: dark ? c.brandText : c.brand,
-    onPrimary: dark ? const Color(0xFF0E1917) : Colors.white,
+    onPrimary: dark ? const Color(0xFF0F1626) : Colors.white,
     secondary: c.accent,
     onSecondary: Colors.white,
     surface: c.surface,
@@ -701,7 +716,7 @@ ThemeData buildFpTheme(Brightness brightness) {
     textTheme: base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
     dividerColor: c.line,
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? const Color(0xFF142220) : kBrandPrimary,
+      backgroundColor: dark ? const Color(0xFF172238) : kBrandPrimary,
       foregroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -794,7 +809,7 @@ ThemeData buildFpTheme(Brightness brightness) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: dark ? c.brandText : const Color(0xFF2C5450),
+        foregroundColor: dark ? c.brandText : kBrandPrimary,
         shape: RoundedRectangleBorder(borderRadius: radius12),
         textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
@@ -802,7 +817,7 @@ ThemeData buildFpTheme(Brightness brightness) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: dark ? c.brand : const Color(0xFFDCE8E5),
+      indicatorColor: dark ? c.brand : const Color(0xFFDDE5F2),
       height: 66,
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(fontFamily: 'Roboto', fontSize: 12.5, fontWeight: FontWeight.w600, color: c.inkMuted),
@@ -815,7 +830,7 @@ ThemeData buildFpTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? const Color(0xFF2B3734) : const Color(0xFF17211F),
+      backgroundColor: dark ? const Color(0xFF2B3548) : const Color(0xFF151C2A),
       contentTextStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14, color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: radius12),
     ),
@@ -943,7 +958,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1F3D3A),
+      backgroundColor: kBrandPrimary,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -951,8 +966,8 @@ class _LoginScreenState extends State<LoginScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.route_outlined, color: Colors.white, size: 46),
-              const SizedBox(height: 14),
+              const Center(child: BrandLogo(height: 44)),
+              const SizedBox(height: 28),
               Text(
                 tr('app_title'),
                 textAlign: TextAlign.center,
@@ -962,7 +977,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Text(
                 tr('login_subtitle'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFCFE3DF), fontSize: 13),
+                style: const TextStyle(color: Color(0xFFD3DDEE), fontSize: 13),
               ),
               const SizedBox(height: 40),
               ElevatedButton.icon(
@@ -986,7 +1001,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Text(
                 tr('login_footer'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF9BB0AC), fontSize: 11.5, height: 1.4),
+                style: const TextStyle(color: Color(0xFFA9B8D2), fontSize: 11.5, height: 1.4),
               ),
             ],
           ),
@@ -1041,7 +1056,7 @@ class _WebNameLoginScreenState extends State<WebNameLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1F3D3A),
+      backgroundColor: kBrandPrimary,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -1049,8 +1064,8 @@ class _WebNameLoginScreenState extends State<WebNameLoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.route_outlined, color: Colors.white, size: 46),
-                const SizedBox(height: 14),
+                const Center(child: BrandLogo(height: 44)),
+                const SizedBox(height: 28),
                 Text(
                   tr('app_title'),
                   textAlign: TextAlign.center,
@@ -1060,7 +1075,7 @@ class _WebNameLoginScreenState extends State<WebNameLoginScreen> {
                 const Text(
                   'Gib deinen Namen ein, um zu starten.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFFCFE3DF), fontSize: 13),
+                  style: TextStyle(color: Color(0xFFD3DDEE), fontSize: 13),
                 ),
                 const SizedBox(height: 32),
                 TextField(
@@ -1095,7 +1110,7 @@ class _WebNameLoginScreenState extends State<WebNameLoginScreen> {
                 const Text(
                   'Tipp: In Safari unten auf „Teilen“ und dann auf „Zum Home-Bildschirm“ tippen – dann startet der Fahrplanorganizer wie eine normale App.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF9BB0AC), fontSize: 11.5, height: 1.4),
+                  style: TextStyle(color: Color(0xFFA9B8D2), fontSize: 11.5, height: 1.4),
                 ),
               ],
             ),
@@ -1840,12 +1855,12 @@ class _TodayHeroState extends State<_TodayHero> {
     final minutesLeft = run.minutes - (now.hour * 60 + now.minute);
 
     const onHero = Colors.white;
-    const onHeroMuted = Color(0xFFBFD3CF);
+    const onHeroMuted = Color(0xFFC6D3EA);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 22),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF203631) : fp.brand,
+        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF22365A) : fp.brand,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Padding(
@@ -1983,7 +1998,8 @@ class HomeScreen extends StatefulWidget {
 /// jede Sekunde die komplette Tourenliste neu gebaut wird, nur um die Uhr
 /// mitlaufen zu lassen.
 class _LiveDateTimeHeader extends StatefulWidget {
-  const _LiveDateTimeHeader();
+  final Color? color;
+  const _LiveDateTimeHeader({this.color});
 
   @override
   State<_LiveDateTimeHeader> createState() => _LiveDateTimeHeaderState();
@@ -2010,7 +2026,7 @@ class _LiveDateTimeHeaderState extends State<_LiveDateTimeHeader> {
   Widget build(BuildContext context) {
     return Text(
       currentDateHeader(),
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: Color(0xFFCFE3DF), fontFeatures: [FontFeature.tabularFigures()]),
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.normal, color: widget.color ?? const Color(0xFFD3DDEE), fontFeatures: const [FontFeature.tabularFigures()]),
     );
   }
 }
@@ -2852,16 +2868,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
-        toolbarHeight: 68,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _GreetingTitle(),
-            SizedBox(height: 2),
-            _LiveDateTimeHeader(),
-          ],
-        ),
+        toolbarHeight: 60,
+        titleSpacing: 18,
+        title: const BrandLogo(height: 24),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -2915,6 +2924,26 @@ class _HomeScreenState extends State<HomeScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DefaultTextStyle(
+                            style: TextStyle(
+                              fontFamily: 'Roboto',
+                              fontSize: 23,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                              color: fp.ink,
+                            ),
+                            child: const _GreetingTitle(),
+                          ),
+                          const SizedBox(height: 2),
+                          _LiveDateTimeHeader(color: fp.inkMuted),
+                        ],
+                      ),
+                    ),
                     _TodayHero(tours: _tours, onStart: _startRun, onShow: _showTour),
                     Padding(
                       padding: const EdgeInsets.only(left: 4, bottom: 10),
@@ -4582,7 +4611,7 @@ class _HelpSection extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: const Color(0x1F1F3D3A),
+                color: const Color(0x1F294778),
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Icon(icon, size: 17, color: context.fp.brandText),
@@ -4763,7 +4792,7 @@ class _UpdatesSheetState extends State<UpdatesSheet> {
                   : const Icon(Icons.sync, size: 16),
               label: Text(_checking ? tr('checking_updates') : (_found ? tr('check_again') : tr('check_for_updates'))),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1F3D3A),
+                backgroundColor: kBrandPrimary,
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(46),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
