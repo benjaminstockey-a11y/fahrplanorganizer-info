@@ -1,5 +1,5 @@
 {
-  "version": "2.39.11",
-  "apk_url": "https://github.com/benjaminstockey-a11y/fahrplanorganizer-info/releases/download/v2.39.11/Fahrplanorganizer_Setup.apk",
-  "notes": "Kleinere interne Verbesserungen."
+  "version": "2.40.0",
+  "apk_url": "https://benjaminstockey-a11y.github.io/fahrplanorganizer-info/apk/Fahrplanorganizer_Setup_2.40.0.apk",
+  "notes": "Neues Design: Startseite mit der nächsten Abfahrt und großem „Route starten“-Knopf, Auto-Bachem-Look und neues App-Symbol."
 }
