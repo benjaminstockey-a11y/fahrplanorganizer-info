@@ -752,9 +752,8 @@ ThemeData buildFpTheme(Brightness brightness) {
       subtitleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 12, color: c.inkMuted),
     ),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: c.surfaceMuted,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      filled: false,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: OutlineInputBorder(borderRadius: radius12, borderSide: BorderSide(color: c.line)),
       enabledBorder: OutlineInputBorder(borderRadius: radius12, borderSide: BorderSide(color: c.line)),
       focusedBorder: OutlineInputBorder(borderRadius: radius12, borderSide: BorderSide(color: scheme.primary, width: 1.6)),
@@ -2974,6 +2973,7 @@ class _TourCardState extends State<TourCard> {
                                       width: double.infinity,
                                       height: 150,
                                       fit: BoxFit.cover,
+                                      alignment: Alignment.topCenter,
                                       errorBuilder: (_, __, ___) => _attachmentFallbackIcon(),
                                     )
                                   : _attachmentFallbackIcon(),

@@ -94,9 +94,10 @@ Widget storedImage(
   double? width,
   double? height,
   BoxFit? fit,
+  Alignment alignment = Alignment.center,
   ImageErrorWidgetBuilder? errorBuilder,
 }) {
-  return Image.file(File(path), width: width, height: height, fit: fit, errorBuilder: errorBuilder);
+  return Image.file(File(path), width: width, height: height, fit: fit, alignment: alignment, errorBuilder: errorBuilder);
 }
 
 /// -------------------- "TEILEN"/"ÖFFNEN MIT" EMPFANGEN --------------------

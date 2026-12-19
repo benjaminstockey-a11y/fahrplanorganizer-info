@@ -104,11 +104,12 @@ Widget storedImage(
   double? width,
   double? height,
   BoxFit? fit,
+  Alignment alignment = Alignment.center,
   ImageErrorWidgetBuilder? errorBuilder,
 }) {
   final cached = _cache[path];
   if (cached != null) {
-    return Image.memory(cached, width: width, height: height, fit: fit, errorBuilder: errorBuilder);
+    return Image.memory(cached, width: width, height: height, fit: fit, alignment: alignment, errorBuilder: errorBuilder);
   }
   return FutureBuilder<Uint8List?>(
     future: readStoredFile(path),
@@ -120,7 +121,7 @@ Widget storedImage(
         }
         return SizedBox(width: width, height: height);
       }
-      return Image.memory(data, width: width, height: height, fit: fit, errorBuilder: errorBuilder);
+      return Image.memory(data, width: width, height: height, fit: fit, alignment: alignment, errorBuilder: errorBuilder);
     },
   );
 }
