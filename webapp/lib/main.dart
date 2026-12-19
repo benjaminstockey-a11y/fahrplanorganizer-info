@@ -1883,7 +1883,7 @@ class _TodayHeroState extends State<_TodayHero> {
               ],
             ),
             const SizedBox(height: 18),
-            Text(isToday ? tr('next_departure') : '${tr('no_more_today')} · ${tr('next_tour')}', style: const TextStyle(color: onHeroMuted, fontSize: 13)),
+            Text(isToday ? tr('next_departure') : tr('next_tour'), style: const TextStyle(color: onHeroMuted, fontSize: 13)),
             const SizedBox(height: 2),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
