@@ -61,3 +61,22 @@ jobs:
           git add -A
           git commit -q -m "Web-App Build ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" webapp-build
+
+  # Prüft, ob der Code auch mit Benjamins lokaler Flutter-Version (für den
+  # Android-Bau) fehlerfrei ist.
+  check-local-flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.1'
+          channel: stable
+          cache: true
+      - name: Pakete laden
+        run: flutter pub get
+      - name: Code prüfen (Fehler brechen ab)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings

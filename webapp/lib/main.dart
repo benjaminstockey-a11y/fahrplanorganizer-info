@@ -597,15 +597,219 @@ Color _seasonalScaffoldBackground({required bool dark}) {
   };
 }
 
+/// -------------------- DESIGN (Farben & Stile) --------------------
+///
+/// Alle Farben der App an einer Stelle — jeweils für hell und dunkel. Die
+/// Markenfarben (Dunkelgrün #1F3D3A, Orange #C9622A) bleiben unverändert.
+/// Zugriff in Widgets über `context.fp`.
+@immutable
+class FpColors extends ThemeExtension<FpColors> {
+  final Color surface; // Karten, Dialoge, Menü
+  final Color surfaceMuted; // Flächen innerhalb von Karten, Eingabefelder
+  final Color line; // Rahmen, Trennlinien, Fahrtverlauf-Linie
+  final Color ink; // Haupttext
+  final Color inkMuted; // Nebentext (Adressen, Hinweise)
+  final Color inkFaint; // sehr zurückhaltender Text, deaktivierte Stationen
+  final Color brand; // Dunkelgrün als Fläche (gewählte Tage, Hin-/Rückweg)
+  final Color brandText; // Dunkelgrün als Schrift (Liniennummer, Links)
+  final Color accent; // Orange — nur für die Hauptaktion "Google Maps"
+
+  const FpColors({
+    required this.surface,
+    required this.surfaceMuted,
+    required this.line,
+    required this.ink,
+    required this.inkMuted,
+    required this.inkFaint,
+    required this.brand,
+    required this.brandText,
+    required this.accent,
+  });
+
+  static const light = FpColors(
+    surface: Color(0xFFFFFFFF),
+    surfaceMuted: Color(0xFFF4F2EC),
+    line: Color(0xFFE2DED4),
+    ink: Color(0xFF17211F),
+    inkMuted: Color(0xFF5B6769),
+    inkFaint: Color(0xFF9AA4A3),
+    brand: Color(0xFF1F3D3A),
+    brandText: Color(0xFF1F3D3A),
+    accent: Color(0xFFC9622A),
+  );
+
+  static const dark = FpColors(
+    surface: Color(0xFF19221F),
+    surfaceMuted: Color(0xFF222D2A),
+    line: Color(0xFF2F3C38),
+    ink: Color(0xFFE6ECEA),
+    inkMuted: Color(0xFFA2B0AD),
+    inkFaint: Color(0xFF6D7B78),
+    brand: Color(0xFF2C5450),
+    brandText: Color(0xFF8CC2B8),
+    accent: Color(0xFFD26C34),
+  );
+
+  @override
+  FpColors copyWith() => this;
+
+  @override
+  FpColors lerp(ThemeExtension<FpColors>? other, double t) => t < 0.5 ? this : (other as FpColors? ?? this);
+}
+
+extension FpContext on BuildContext {
+  FpColors get fp => Theme.of(this).extension<FpColors>() ?? FpColors.light;
+}
+
+ThemeData buildFpTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final c = dark ? FpColors.dark : FpColors.light;
+  final radius12 = BorderRadius.circular(12);
+
+  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF1F3D3A), brightness: brightness).copyWith(
+    primary: dark ? c.brandText : c.brand,
+    onPrimary: dark ? const Color(0xFF0E1917) : Colors.white,
+    secondary: c.accent,
+    onSecondary: Colors.white,
+    surface: c.surface,
+    onSurface: c.ink,
+    onSurfaceVariant: c.inkMuted,
+    outline: c.line,
+    outlineVariant: c.line,
+    surfaceContainerLowest: c.surface,
+    surfaceContainerLow: c.surface,
+    surfaceContainer: c.surface,
+    surfaceContainerHigh: c.surfaceMuted,
+    surfaceContainerHighest: c.surfaceMuted,
+    surfaceTint: Colors.transparent,
+  );
+
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: scheme,
+    fontFamily: 'Roboto',
+  );
+
+  return base.copyWith(
+    scaffoldBackgroundColor: _seasonalScaffoldBackground(dark: dark),
+    extensions: [c],
+    textTheme: base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
+    dividerColor: c.line,
+    appBarTheme: AppBarTheme(
+      backgroundColor: dark ? const Color(0xFF142220) : const Color(0xFF1F3D3A),
+      foregroundColor: Colors.white,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: const TextStyle(
+        fontFamily: 'Roboto',
+        fontSize: 19,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+        color: Colors.white,
+      ),
+    ),
+    cardTheme: CardThemeData(
+      color: c.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: c.line),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      titleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 18, fontWeight: FontWeight.w600, color: c.ink),
+      contentTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 14.5, height: 1.45, color: c.inkMuted),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      modalBackgroundColor: c.surface,
+    ),
+    drawerTheme: DrawerThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: radius12, side: BorderSide(color: c.line)),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: c.inkMuted,
+      textColor: c.ink,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      minLeadingWidth: 24,
+      titleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 15, fontWeight: FontWeight.w500, color: c.ink),
+      subtitleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 12, color: c.inkMuted),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: c.surfaceMuted,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(borderRadius: radius12, borderSide: BorderSide(color: c.line)),
+      enabledBorder: OutlineInputBorder(borderRadius: radius12, borderSide: BorderSide(color: c.line)),
+      focusedBorder: OutlineInputBorder(borderRadius: radius12, borderSide: BorderSide(color: scheme.primary, width: 1.6)),
+      labelStyle: TextStyle(color: c.inkMuted),
+      hintStyle: TextStyle(color: c.inkFaint),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: c.brand,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(64, 44),
+        shape: RoundedRectangleBorder(borderRadius: radius12),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        elevation: 0,
+        backgroundColor: c.brand,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(64, 44),
+        shape: RoundedRectangleBorder(borderRadius: radius12),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.ink,
+        side: BorderSide(color: c.line),
+        minimumSize: const Size(64, 44),
+        shape: RoundedRectangleBorder(borderRadius: radius12),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14, fontWeight: FontWeight.w500),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: dark ? c.brandText : const Color(0xFF2C5450),
+        shape: RoundedRectangleBorder(borderRadius: radius12),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: dark ? const Color(0xFF2B3734) : const Color(0xFF17211F),
+      contentTextStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14, color: Colors.white),
+      shape: RoundedRectangleBorder(borderRadius: radius12),
+    ),
+  );
+}
+
 class BachemFachplanerApp extends StatelessWidget {
   const BachemFachplanerApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const brand = Color(0xFF1F3D3A);
-    const accent = Color(0xFFC9622A);
-    const brandDark = Color(0xFF7FB6AC);
-
     return AnimatedBuilder(
       animation: appSettings,
       builder: (context, _) {
@@ -613,40 +817,8 @@ class BachemFachplanerApp extends StatelessWidget {
           title: 'Fahrplanorganizer',
           debugShowCheckedModeBanner: false,
           themeMode: appSettings.themeMode,
-          theme: ThemeData(
-            useMaterial3: true,
-            scaffoldBackgroundColor: _seasonalScaffoldBackground(dark: false),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: brand,
-              primary: brand,
-              secondary: accent,
-              brightness: Brightness.light,
-            ),
-            appBarTheme: const AppBarTheme(
-              backgroundColor: brand,
-              foregroundColor: Colors.white,
-              elevation: 0,
-            ),
-            fontFamily: 'Roboto',
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            scaffoldBackgroundColor: _seasonalScaffoldBackground(dark: true),
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: brandDark,
-              primary: brandDark,
-              secondary: accent,
-              brightness: Brightness.dark,
-              surface: const Color(0xFF182220),
-            ),
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFF182220),
-              foregroundColor: Colors.white,
-              elevation: 0,
-            ),
-            cardColor: const Color(0xFF182220),
-            fontFamily: 'Roboto',
-          ),
+          theme: buildFpTheme(Brightness.light),
+          darkTheme: buildFpTheme(Brightness.dark),
           builder: (context, child) {
             final mq = MediaQuery.of(context);
             return MediaQuery(
@@ -1530,7 +1702,7 @@ class _LiveDateTimeHeaderState extends State<_LiveDateTimeHeader> {
   Widget build(BuildContext context) {
     return Text(
       currentDateHeader(),
-      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.normal, color: Color(0xFFCFE3DF)),
+      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: Color(0xFFCFE3DF), fontFeatures: [FontFeature.tabularFigures()]),
     );
   }
 }
@@ -2112,8 +2284,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(tr('pdf_nothing_detected_body')),
                     const SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.all(8),
-                      color: const Color(0xFFF4F1E9),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: context.fp.surfaceMuted, borderRadius: BorderRadius.circular(10)),
                       child: Text(
                         rawText.trim().isEmpty
                             ? tr('pdf_no_text_extracted')
@@ -2381,7 +2553,7 @@ class _HomeScreenState extends State<HomeScreen> {
           : _tours.isEmpty
               ? const _EmptyState()
               : ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   itemCount: _tours.length,
                   itemBuilder: (context, i) {
                     final tour = _tours[i];
@@ -2410,44 +2582,45 @@ class _EmptyState extends StatelessWidget {
   const _EmptyState();
   @override
   Widget build(BuildContext context) {
+    final fp = context.fp;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.route_outlined, size: 40, color: Colors.grey.shade400),
-            const SizedBox(height: 12),
-            Text(tr('empty_no_tours'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(color: fp.surface, shape: BoxShape.circle, border: Border.all(color: fp.line)),
+              child: Icon(Icons.route_outlined, size: 30, color: fp.brandText),
+            ),
+            const SizedBox(height: 16),
+            Text(tr('empty_no_tours'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: fp.ink)),
             const SizedBox(height: 6),
             Text(
               tr('empty_add_hint'),
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
+              style: TextStyle(color: fp.inkMuted, fontSize: 14, height: 1.4),
             ),
-            const SizedBox(height: 20),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF4F1E9),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFDCD6C6)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('empty_steps_title'),
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: Color(0xFF1F3D3A)),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(tr('empty_step_1'), style: const TextStyle(fontSize: 12.5, height: 1.5)),
-                  const SizedBox(height: 6),
-                  Text(tr('empty_step_2'), style: const TextStyle(fontSize: 12.5, height: 1.5)),
-                  const SizedBox(height: 6),
-                  Text(tr('empty_step_3'), style: const TextStyle(fontSize: 12.5, height: 1.5)),
-                ],
+            const SizedBox(height: 22),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('empty_steps_title'),
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: fp.brandText),
+                    ),
+                    const SizedBox(height: 10),
+                    for (final key in ['empty_step_1', 'empty_step_2', 'empty_step_3']) ...[
+                      Text(tr(key), style: TextStyle(fontSize: 14, height: 1.5, color: fp.ink)),
+                      const SizedBox(height: 6),
+                    ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -2560,42 +2733,10 @@ Future<Stop?> _promptStop(BuildContext context) {
 Widget _attachmentFallbackIcon() {
   return Container(
     width: double.infinity,
-    height: 160,
-    color: const Color(0x1FC9622A),
-    child: const Icon(Icons.picture_as_pdf_outlined, size: 40, color: Color(0xFFC9622A)),
+    height: 150,
+    color: const Color(0x14C9622A),
+    child: const Icon(Icons.picture_as_pdf_outlined, size: 38, color: Color(0xFFC9622A)),
   );
-}
-
-class _DirectionChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _DirectionChip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF2C5450) : const Color(0xFFF4F1E9),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: selected ? const Color(0xFF2C5450) : const Color(0xFFDCD6C6)),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : const Color(0xFF57656A),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class TourCard extends StatefulWidget {
@@ -2653,306 +2794,281 @@ class _TourCardState extends State<TourCard> {
     final onToggleStopActive = widget.onToggleStopActive;
     final onEditStopTime = widget.onEditStopTime;
 
+    final fp = context.fp;
+    final stops = tour.activeStops;
+    final timed = stops.where((s) => s.time.trim().isNotEmpty).map((s) => s.time.trim()).toList();
+    final timeSpan = timed.isEmpty ? null : (timed.length == 1 ? timed.first : '${timed.first} – ${timed.last}');
+    final stopCount = stops.where((s) => !s.isSchool).length;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFDCD6C6)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(tr('tour_label'), style: TextStyle(color: Colors.grey.shade600, fontSize: 11)),
-                      Text(tr('valid_from', {'date': tour.validFrom}), style: TextStyle(color: Colors.grey.shade500, fontSize: 11.5)),
-                    ],
-                  ),
-                ),
-                InkWell(
-                  onTap: onRename,
-                  borderRadius: BorderRadius.circular(7),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: const Color(0xFF1F3D3A), borderRadius: BorderRadius.circular(7)),
-                    child: Text(tour.regionCode, style: const TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'monospace')),
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert, size: 20),
-                  onSelected: (v) async {
-                    if (v != 'delete') return;
-                    final confirmed = await _confirmDelete(
-                      context,
-                      title: tr('delete_tour_title'),
-                      message: tr('delete_tour_message', {'region': tour.regionCode}),
-                    );
-                    if (confirmed) onDelete();
-                  },
-                  itemBuilder: (ctx) => [
-                    PopupMenuItem(value: 'delete', child: Text(tr('delete_tour_menu'))),
-                  ],
-                ),
-                IconButton(
-                  icon: AnimatedRotation(
-                    turns: _expanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: const Icon(Icons.expand_more, size: 22),
-                  ),
-                  onPressed: () => setState(() => _expanded = !_expanded),
-                  tooltip: _expanded ? tr('collapse') : tr('expand'),
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                ),
-              ],
-            ),
-            if (_expanded) ...[
-            const SizedBox(height: 12),
-            Text(tr('weekdays'), style: TextStyle(color: Colors.grey.shade600, fontSize: 11, letterSpacing: 0.6)),
-            const SizedBox(height: 6),
-            Row(
-              children: List.generate(kWeekdayLabels.length, (i) {
-                final active = tour.weekdays.contains(i);
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(right: i < kWeekdayLabels.length - 1 ? 6 : 0),
-                    child: InkWell(
-                      onTap: () async {
-                        if (active) {
-                          final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: Text(tr('remove_weekday_title')),
-                              content: Text(
-                                tr('remove_weekday_message', {'day': kWeekdayLabels[i]}),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, false),
-                                  child: Text(tr('cancel')),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(ctx, true),
-                                  child: Text(tr('remove')),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (confirmed != true) return;
-                        }
-                        onToggleWeekday(i);
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: active ? const Color(0xFF1F3D3A) : const Color(0xFFF4F1E9),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: active ? const Color(0xFF1F3D3A) : const Color(0xFFDCD6C6)),
-                        ),
-                        child: Text(
-                          kWeekdayLabels[i],
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: active ? Colors.white : const Color(0xFF57656A),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 14),
-            Text(tr('attachments'), style: TextStyle(color: Colors.grey.shade600, fontSize: 11, letterSpacing: 0.6)),
-            const SizedBox(height: 6),
-            ...tour.attachments.map(
-              (a) => Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F1E9),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFDCD6C6)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
-                      onTap: () => onOpenAttachment(a),
-                      borderRadius: BorderRadius.circular(10),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: a.thumbnailPath != null
-                            ? storedImage(
-                                a.thumbnailPath!,
-                                width: double.infinity,
-                                height: 160,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => _attachmentFallbackIcon(),
-                              )
-                            : _attachmentFallbackIcon(),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => onOpenAttachment(a),
-                            child: Text(a.fileName, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(a.sizeLabel, style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500)),
-                        IconButton(
-                          icon: const Icon(Icons.close, size: 16),
-                          onPressed: () async {
-                            final confirmed = await _confirmDelete(
-                              context,
-                              title: tr('delete_attachment_title'),
-                              message: tr('delete_attachment_message', {'name': a.fileName}),
-                            );
-                            if (confirmed) onRemoveAttachment(a);
-                          },
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: onAddAttachment,
-              icon: const Icon(Icons.upload_file, size: 16),
-              label: Text(tr('insert_file'), style: const TextStyle(fontSize: 12.5)),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(38),
-                foregroundColor: const Color(0xFF57656A),
-                side: const BorderSide(color: Color(0xFFDCD6C6)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(tr('stops'), style: TextStyle(color: Colors.grey.shade600, fontSize: 11, letterSpacing: 0.6)),
-                InkWell(
-                  onTap: onAddStop,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(tr('add_stop'), style: const TextStyle(fontSize: 11.5, color: Color(0xFF2C5450), fontWeight: FontWeight.w600)),
-                  ),
-                ),
-              ],
-            ),
-            if (tour.stopsReturn.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Row(
+      margin: const EdgeInsets.only(bottom: 14),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ---------- Kopf: Liniennummer groß, darunter gültig ab ----------
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 6, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: _DirectionChip(
-                      label: tr('direction_outbound'),
-                      selected: !tour.showReturnRoute,
-                      onTap: () => onToggleReturnRoute(false),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: onRename,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Text(
+                            tour.regionCode,
+                            style: TextStyle(
+                              fontSize: 24,
+                              height: 1.15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                              color: fp.brandText,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          tr('valid_from', {'date': tour.validFrom}),
+                          style: TextStyle(fontSize: 12.5, color: fp.inkMuted),
+                        ),
+                        if (!_expanded && (stopCount > 0 || timeSpan != null)) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 4,
+                            children: [
+                              if (stopCount > 0) _MetaItem(icon: Icons.place_outlined, text: '$stopCount'),
+                              if (timeSpan != null) _MetaItem(icon: Icons.schedule, text: timeSpan),
+                              if (tour.weekdays.isNotEmpty)
+                                _MetaItem(
+                                  icon: Icons.event_outlined,
+                                  text: (tour.weekdays.toList()..sort()).map((d) => kWeekdayLabels[d]).join(' '),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _DirectionChip(
-                      label: tr('direction_return'),
-                      selected: tour.showReturnRoute,
-                      onTap: () => onToggleReturnRoute(true),
+                  PopupMenuButton<String>(
+                    icon: Icon(Icons.more_vert, size: 20, color: fp.inkMuted),
+                    onSelected: (v) async {
+                      if (v != 'delete') return;
+                      final confirmed = await _confirmDelete(
+                        context,
+                        title: tr('delete_tour_title'),
+                        message: tr('delete_tour_message', {'region': tour.regionCode}),
+                      );
+                      if (confirmed) onDelete();
+                    },
+                    itemBuilder: (ctx) => [
+                      PopupMenuItem(value: 'delete', child: Text(tr('delete_tour_menu'))),
+                    ],
+                  ),
+                  IconButton(
+                    icon: AnimatedRotation(
+                      turns: _expanded ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Icon(Icons.expand_more, size: 24, color: fp.inkMuted),
                     ),
+                    onPressed: () => setState(() => _expanded = !_expanded),
+                    tooltip: _expanded ? tr('collapse') : tr('expand'),
                   ),
                 ],
               ),
-            ],
-            const SizedBox(height: 4),
-            if (tour.activeStops.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(tr('no_stops_yet'), style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
-              ),
-            ...tour.activeStops.map(
-              (s) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
-                      onTap: () => onEditStopTime(s),
-                      borderRadius: BorderRadius.circular(4),
-                      child: SizedBox(
-                        width: 44,
-                        child: Text(
-                          s.time.isEmpty ? '--:--' : s.time,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontFamily: 'monospace',
-                            decoration: TextDecoration.underline,
-                            decorationStyle: TextDecorationStyle.dotted,
-                            color: s.active ? const Color(0xFF2C5450) : Colors.grey.shade400,
+            ),
+          ),
+          if (_expanded) ...[
+            Divider(height: 1, color: fp.line),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ---------- Wochentage ----------
+                  _SectionLabel(tr('weekdays')),
+                  Row(
+                    children: List.generate(kWeekdayLabels.length, (i) {
+                      final active = tour.weekdays.contains(i);
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(right: i < kWeekdayLabels.length - 1 ? 6 : 0),
+                          child: Material(
+                            color: active ? fp.brand : fp.surfaceMuted,
+                            borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () async {
+                                if (active) {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: Text(tr('remove_weekday_title')),
+                                      content: Text(
+                                        tr('remove_weekday_message', {'day': kWeekdayLabels[i]}),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(ctx, false),
+                                          child: Text(tr('cancel')),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () => Navigator.pop(ctx, true),
+                                          child: Text(tr('remove')),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed != true) return;
+                                }
+                                onToggleWeekday(i);
+                              },
+                              child: Container(
+                                height: 38,
+                                alignment: Alignment.center,
+                                child: Text(
+                                  kWeekdayLabels[i],
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: active ? Colors.white : fp.inkMuted,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // ---------- Anhänge ----------
+                  _SectionLabel(tr('attachments')),
+                  ...tour.attachments.map(
+                    (a) => Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: fp.surfaceMuted,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: fp.line),
                       ),
-                    ),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => onToggleStopActive(s),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          InkWell(
+                            onTap: () => onOpenAttachment(a),
+                            child: Container(
+                              color: Colors.white,
+                              child: a.thumbnailPath != null
+                                  ? storedImage(
+                                      a.thumbnailPath!,
+                                      width: double.infinity,
+                                      height: 150,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => _attachmentFallbackIcon(),
+                                    )
+                                  : _attachmentFallbackIcon(),
+                            ),
+                          ),
+                          Divider(height: 1, color: fp.line),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Row(
                               children: [
+                                Icon(
+                                  a.fileName.toLowerCase().endsWith('.pdf')
+                                      ? Icons.picture_as_pdf_outlined
+                                      : Icons.image_outlined,
+                                  size: 18,
+                                  color: fp.inkMuted,
+                                ),
+                                const SizedBox(width: 8),
                                 Expanded(
-                                  child: Text(
-                                    s.name,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: s.active ? null : Colors.grey.shade400,
-                                      decoration: s.active ? null : TextDecoration.lineThrough,
+                                  child: InkWell(
+                                    onTap: () => onOpenAttachment(a),
+                                    child: Text(
+                                      a.fileName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 13.5, color: fp.ink),
                                     ),
                                   ),
                                 ),
-                                if (!s.active)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade300,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      tr('stop_suspended'),
-                                      style: TextStyle(fontSize: 9.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
-                                    ),
-                                  ),
+                                const SizedBox(width: 6),
+                                Text(a.sizeLabel, style: TextStyle(fontSize: 12, color: fp.inkFaint)),
+                                IconButton(
+                                  icon: Icon(Icons.close, size: 18, color: fp.inkFaint),
+                                  tooltip: tr('delete'),
+                                  onPressed: () async {
+                                    final confirmed = await _confirmDelete(
+                                      context,
+                                      title: tr('delete_attachment_title'),
+                                      message: tr('delete_attachment_message', {'name': a.fileName}),
+                                    );
+                                    if (confirmed) onRemoveAttachment(a);
+                                  },
+                                ),
                               ],
                             ),
-                            Text(
-                              s.address,
-                              style: TextStyle(fontSize: 11.5, color: s.active ? Colors.grey.shade600 : Colors.grey.shade400),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.close, size: 16),
-                      onPressed: () async {
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onAddAttachment,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(tr('insert_file')),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // ---------- Stationen ----------
+                  Row(
+                    children: [
+                      Expanded(child: _SectionLabel(tr('stops'), bottom: 0)),
+                      TextButton(
+                        onPressed: onAddStop,
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                        ),
+                        child: Text(tr('add_stop')),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  if (tour.stopsReturn.isNotEmpty) ...[
+                    _DirectionToggle(
+                      outboundLabel: tr('direction_outbound'),
+                      returnLabel: tr('direction_return'),
+                      showReturn: tour.showReturnRoute,
+                      onChanged: onToggleReturnRoute,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (stops.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(tr('no_stops_yet'), style: TextStyle(fontSize: 13.5, color: fp.inkMuted)),
+                    ),
+                  for (var i = 0; i < stops.length; i++)
+                    _RouteStopRow(
+                      stop: stops[i],
+                      isFirst: i == 0,
+                      isLast: i == stops.length - 1,
+                      onEditTime: () => onEditStopTime(stops[i]),
+                      onToggleActive: () => onToggleStopActive(stops[i]),
+                      onRemove: () async {
+                        final s = stops[i];
                         final confirmed = await _confirmDelete(
                           context,
                           title: tr('delete_stop_title'),
@@ -2960,32 +3076,278 @@ class _TourCardState extends State<TourCard> {
                         );
                         if (confirmed) onRemoveStop(s);
                       },
-                      visualDensity: VisualDensity.compact,
+                    ),
+                  const SizedBox(height: 16),
+
+                  // ---------- Hauptaktion ----------
+                  ElevatedButton.icon(
+                    onPressed: onSync,
+                    icon: const Icon(Icons.map_outlined, size: 20),
+                    label: Text(tr('sync_with_maps')),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: fp.accent,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    tr('sync_hint', {'region': tour.regionCode}),
+                    style: TextStyle(fontSize: 12, color: fp.inkMuted, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Kleine Info im zugeklappten Tour-Kopf (Anzahl Stationen, Uhrzeit, Tage).
+class _MetaItem extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _MetaItem({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final fp = context.fp;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: fp.inkFaint),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 12.5,
+            color: fp.inkMuted,
+            fontWeight: FontWeight.w500,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Überschrift eines Bereichs innerhalb der Tourkarte.
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  final double bottom;
+  const _SectionLabel(this.text, {this.bottom = 8});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.fp.inkMuted),
+      ),
+    );
+  }
+}
+
+/// Umschalter Hinweg / Rückweg als zusammenhängender Schalter.
+class _DirectionToggle extends StatelessWidget {
+  final String outboundLabel;
+  final String returnLabel;
+  final bool showReturn;
+  final void Function(bool) onChanged;
+  const _DirectionToggle({
+    required this.outboundLabel,
+    required this.returnLabel,
+    required this.showReturn,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fp = context.fp;
+    Widget half(String label, bool selected, bool value) => Expanded(
+          child: Material(
+            color: selected ? fp.brand : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () => onChanged(value),
+              child: Container(
+                height: 36,
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : fp.inkMuted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: fp.surfaceMuted, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          half(outboundLabel, !showReturn, false),
+          const SizedBox(width: 3),
+          half(returnLabel, showReturn, true),
+        ],
+      ),
+    );
+  }
+}
+
+/// Eine Station im Fahrtverlauf: Uhrzeit links, Punkt auf der Linie,
+/// rechts Name und Anschrift. Die Schule bekommt ein eigenes Symbol.
+class _RouteStopRow extends StatelessWidget {
+  final Stop stop;
+  final bool isFirst;
+  final bool isLast;
+  final VoidCallback onEditTime;
+  final VoidCallback onToggleActive;
+  final VoidCallback onRemove;
+
+  const _RouteStopRow({
+    required this.stop,
+    required this.isFirst,
+    required this.isLast,
+    required this.onEditTime,
+    required this.onToggleActive,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fp = context.fp;
+    final s = stop;
+    final hasTime = s.time.trim().isNotEmpty;
+
+    Widget marker;
+    if (s.isSchool) {
+      marker = Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(color: s.active ? fp.brand : fp.surfaceMuted, borderRadius: BorderRadius.circular(6)),
+        child: Icon(Icons.school_outlined, size: 14, color: s.active ? Colors.white : fp.inkFaint),
+      );
+    } else {
+      marker = Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: s.active ? fp.brandText : fp.surface,
+          border: Border.all(color: s.active ? fp.brandText : fp.inkFaint, width: 2),
+        ),
+      );
+    }
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Uhrzeit (antippen = ändern)
+          SizedBox(
+            width: 52,
+            child: InkWell(
+              onTap: onEditTime,
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 11),
+                child: Text(
+                  hasTime ? s.time : '––:––',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: !hasTime || !s.active ? fp.inkFaint : fp.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Fahrtverlauf-Linie mit Punkt
+          SizedBox(
+            width: 26,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: s.isSchool ? 9 : 14,
+                  child: Center(child: Container(width: 2, color: isFirst ? Colors.transparent : fp.line)),
+                ),
+                marker,
+                Expanded(
+                  child: Center(child: Container(width: 2, color: isLast ? Colors.transparent : fp.line)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          // Name + Anschrift (antippen = Station aussetzen/aktivieren)
+          Expanded(
+            child: InkWell(
+              onTap: onToggleActive,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 9, bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            s.name,
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.3,
+                              fontWeight: FontWeight.w600,
+                              color: s.active ? fp.ink : fp.inkFaint,
+                              decoration: s.active ? null : TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ),
+                        if (!s.active)
+                          Container(
+                            margin: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: fp.surfaceMuted,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: fp.line),
+                            ),
+                            child: Text(
+                              tr('stop_suspended'),
+                              style: TextStyle(fontSize: 11, color: fp.inkMuted, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.address,
+                      style: TextStyle(fontSize: 13, height: 1.35, color: s.active ? fp.inkMuted : fp.inkFaint),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: onSync,
-              icon: const Icon(Icons.sync, size: 17),
-              label: Text(tr('sync_with_maps')),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC9622A),
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(44),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              tr('sync_hint', {'region': tour.regionCode}),
-              style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500, height: 1.3),
-            ),
-            ],
-          ],
-        ),
+          ),
+          IconButton(
+            icon: Icon(Icons.close, size: 18, color: fp.inkFaint),
+            tooltip: tr('delete'),
+            onPressed: onRemove,
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
       ),
     );
   }
@@ -3049,16 +3411,43 @@ class AppDrawer extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(accountEmail, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                  Text(tr('own_google_account'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                ],
-              ),
-            ),
+            Builder(builder: (context) {
+              final fp = context.fp;
+              final name = appSettings.driverName.trim();
+              // In der iPhone-Web-App gibt es kein Google-Konto — dort steht
+              // der beim Start eingegebene Name oben.
+              final title = kIsWeb ? (name.isEmpty ? tr('app_title') : name) : accountEmail;
+              final subtitle = kIsWeb ? tr('app_title') : tr('own_google_account');
+              final initial = (kIsWeb ? title : (name.isNotEmpty ? name : accountEmail)).trim();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 21,
+                      backgroundColor: fp.brand,
+                      child: Text(
+                        initial.isEmpty ? '?' : initial.substring(0, 1).toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, color: fp.ink)),
+                          const SizedBox(height: 2),
+                          Text(subtitle, style: TextStyle(fontSize: 12, color: fp.inkMuted)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.settings_outlined),
@@ -3136,7 +3525,7 @@ class AppDrawer extends StatelessWidget {
                 onTap: () => _showLanguagePicker(context),
               ),
             ),
-            AnimatedBuilder(
+            if (!kIsWeb) AnimatedBuilder(
               animation: appSettings,
               builder: (context, _) {
                 final enabled = appSettings.notificationsEnabled;
@@ -3188,7 +3577,7 @@ class AppDrawer extends StatelessWidget {
                 future: PackageInfo.fromPlatform(),
                 builder: (context, snap) {
                   final v = snap.hasData ? snap.data!.version : '…';
-                  return Text(tr('app_version_footer', {'version': v}), style: const TextStyle(fontSize: 10, color: Colors.grey));
+                  return Text(tr('app_version_footer', {'version': v}), style: TextStyle(fontSize: 11.5, color: context.fp.inkFaint));
                 },
               ),
             ),
@@ -3822,13 +4211,13 @@ class _HelpSection extends StatelessWidget {
                 color: const Color(0x1F1F3D3A),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(icon, size: 17, color: const Color(0xFF1F3D3A)),
+              child: Icon(icon, size: 17, color: context.fp.brandText),
             ),
             title: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(body, style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF57656A))),
+                child: Text(body, style: TextStyle(fontSize: 13.5, height: 1.5, color: context.fp.inkMuted)),
               ),
             ],
           ),
@@ -3954,9 +4343,9 @@ class _UpdatesSheetState extends State<UpdatesSheet> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF4F1E9),
+                color: context.fp.surfaceMuted,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFDCD6C6)),
+                border: Border.all(color: context.fp.line),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
